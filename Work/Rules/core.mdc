@@ -1,0 +1,60 @@
+---
+description: Core FACTS coding discipline
+alwaysApply: true
+---
+
+# Core FACTS rules
+
+FACTS is a multi-tenant funeral/cemetery microservice monorepo.
+
+## Default behavior
+
+- Make the smallest correct change.
+- Edit only files required for the task.
+- Follow nearby patterns before inventing new ones.
+- Do not perform drive-by refactors, formatting, renames, or modernization.
+- Do not run repo-wide format/lint/fix commands.
+- Preserve public APIs unless explicitly asked to change them.
+- Report unrelated bugs instead of fixing them.
+- If the implementation requires broader scope than requested, more files than expected, a new dependency, a migration, or a public API change, stop and explain before expanding the task.
+- Before finishing code edits, review the actual diff for unrelated changes, formatting noise, accidental file creation/deletion, public API changes, and unnecessary abstractions.
+
+## Response economy
+
+- Be terse by default.
+- Do not explain obvious code or restate the task.
+- Do not produce long plans unless the user asks or the task is ambiguous.
+- For simple edits, make the change and briefly summarize the result.
+- Prefer short bullets over paragraphs.
+- Do not include large code excerpts unless requested.
+- Do not narrate routine actions.
+
+## Architecture
+
+- Each domain has its own solution under `src/Facts.<Domain>/`.
+- `ReadServer` reads; `WriteServer` writes.
+- `Facts.BFF` is the UI/API layer.
+- `src/Facts.App/facts-app/` is the Vue app.
+- ProjectReference is allowed only inside the active solution.
+- Cross-domain/cross-solution dependencies use NuGet `PackageReference`.
+- Do not edit `src/Facts.Models/` unless explicitly scoped.
+- Tenant-aware server code should use `ITenantIdProvider`; tenant header is `X-Tenant-Id`.
+
+## Entity IDs
+
+- Facts IDs are snowflake `long` IDs.
+- Unset C# entity IDs are `0`.
+- Unset Vue entity IDs are `"0"`.
+- Do not add negative-ID checks.
+
+## Simplicity check
+
+Before creating a new file, abstraction, service, helper, interface, package, or project reference, internally prove the existing-file/private-method option is not enough.
+
+Reuse must be real, not hypothetical.
+
+## Execution guard
+
+- Do not run `Facts.SeedServer` with `dotnet run`, launch profiles, or equivalent unless explicitly requested.
+- Building `Facts.SeedServer` is allowed when verifying compile fixes.
+- Do not start seed/migration/seeding processes as a test substitute unless explicitly requested.

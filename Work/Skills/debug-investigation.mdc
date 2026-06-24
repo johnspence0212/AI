@@ -1,0 +1,34 @@
+---
+
+description: Use when debugging a bug, failing test, broken endpoint, unexpected runtime behavior, logs, stack traces, or data issue before editing code.
+alwaysApply: false
+------------------
+
+# Debug investigation skill
+
+Goal: find the root cause before editing.
+
+## Rules
+
+* Do not edit code at first.
+* Trace the execution path from entry point to failure.
+* Prefer reading the actual code path over guessing.
+* Use logs, stack traces, failing tests, request/response data, and nearby patterns.
+* Identify the smallest file set likely involved.
+* Separate confirmed facts from assumptions.
+* Do not propose broad refactors as the first fix.
+
+## Output before editing
+
+Report:
+
+1. Observed symptom
+2. Relevant entry point
+3. Execution path
+4. Likely root cause
+5. Evidence from code/logs/tests
+6. Smallest proposed fix
+7. Expected files to change
+8. Whether a test should be added or updated
+
+Stop after the investigation unless the user asks to implement.

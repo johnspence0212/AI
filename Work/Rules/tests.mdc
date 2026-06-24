@@ -1,37 +1,67 @@
 ---
-description: MSTest, Moq, processor tests, TDD loop
+description: Use for Facts C# unit tests: MSTest, Moq, processor tests, async query helpers, and focused TDD.
 globs: src/**/*UnitTests/**/*.cs
 alwaysApply: false
 ---
 
-# Unit tests
+# Unit test rules
 
-Scope: `src/**/*UnitTests/**/*.cs`. MUST NOT unit-test `*Controller` types — test services, mappers, processors instead.
+Scope: `src/**/*UnitTests/**/*.cs`
 
-MUST NOT create or maintain `*ControllerTests` files. If one appears during a task, delete it rather than extending it.
+## Test target
+
+Prefer testing:
+
+- services/
+- processors
+- mappers
+- domain logic
+- clients when behavior is non-trivial
+
+Do not create new `*ControllerTests` files unless explicitly requested.
+
+Do not extend existing controller tests unless the user specifically scoped controller test work.
 
 ## Framework
 
-1. MUST use MSTest: `[TestClass]`, `[TestMethod]`, `[TestInitialize]` (commonly `Setup()`).
-2. MUST use Moq for external dependencies only; MUST NOT over-mock internals.
-3. MUST use explicit Arrange / Act / Assert; deterministic IDs and dates; one primary behavior per test.
+- Use MSTest: `[TestClass]`, `[TestMethod]`, and `[TestInitialize]` when setup is needed.
+- Use Moq for external dependencies.
+- Do not over-mock internal implementation details.
+- Use clear Arrange / Act / Assert structure.
+- Use deterministic IDs, dates, and test data.
+- Keep one primary behavior per test.
 
-## Processor pattern (`JobProcessor<T>`)
+## Processor tests
 
-4. MUST expose protected `Run(...)` via a small **internal test wrapper** subclass; reuse an existing processor test wrapper in that `*.UnitTests` project when present. Only add to an existing shared test helper file when multiple processor tests in that project already use that pattern — MUST NOT create a new shared helper file for one processor.
-5. MUST use in-memory UoW/repository test doubles or existing test repositories.
-6. MUST mock `IJobQueueClient`, `IMediator`, `IEventPublisher`, etc. with Moq.
-7. For EF async LINQ (`ToListAsync`, `FirstOrDefaultAsync`), MUST use async queryable test helpers (`IAsyncEnumerable<T>`, `IAsyncQueryProvider`).
-8. MUST assert on persisted entities, queued jobs, and published events as applicable.
+For `JobProcessor<T>` tests:
 
-## Helpers
+- Expose protected `Run(...)` through a small internal test wrapper subclass.
+- Reuse an existing processor test wrapper when one exists in the same `*.UnitTests` project.
+- Do not create a shared processor helper file for one test.
+- Use in-memory UoW/repository test doubles or existing test repositories.
+- Mock external collaborators such as `IJobQueueClient`, `IMediator`, and `IEventPublisher`.
+- For EF async LINQ, use existing async queryable test helpers for `IAsyncEnumerable<T>` / `IAsyncQueryProvider`.
+- Assert persisted entities, queued jobs, and published events when relevant.
 
-9. Prefer updating existing test helpers/classes in the `*.UnitTests` project. Create dedicated helper files only when multiple tests need them OR the established processor wrapper pattern in that project already uses a shared helper file; keep helpers `internal`.
+## Test helpers
 
-## Test discipline
+Prefer this order:
 
-10. For meaningful behavior changes, MUST prefer TDD: failing test → smallest production fix → run relevant tests.
-11. MUST NOT create new test infrastructure, wrappers, builders, fixtures, or helper files for a small/local change unless an existing nearby test pattern requires it.
-12. For tiny mechanical fixes, MAY update existing tests or skip new tests with a clear reason.
-13. Prefer modifying existing test classes over creating new test files.
-14. MUST add scenarios one at a time; edge cases after baseline behavior passes.
+1. Update an existing nearby test.
+2. Add a test to an existing nearby test class.
+3. Create a new test class only when no suitable nearby class exists.
+4. Create helper/builder/fixture files only when multiple tests clearly need them or the project already uses that pattern.
+
+Keep test helpers `internal` unless the local project pattern requires otherwise.
+
+## TDD discipline
+
+For meaningful behavior changes, prefer:
+
+1. Add or update a failing focused test.
+2. Make the smallest production fix.
+3. Run the relevant test scope.
+
+For tiny mechanical changes, tests may be skipped if the reason is clear.
+
+Add scenarios one at a time. Get baseline behavior passing before adding edge cases.

@@ -1,57 +1,55 @@
 ---
-description: Scope, diffs, lint/format, and csproj discipline
-alwaysApply: true
+description: Use for scoped edits, diff hygiene, formatting/lint avoidance, csproj changes, ProjectReference boundaries, and avoiding unrelated code churn.
+alwaysApply: false
 ---
 
 # Editing discipline
 
 ## Scope
 
-1. MUST edit only files the user scoped or files you changed for the stated task.
-2. MUST NOT run repo-wide `eslint --fix`, `dotnet format`, Prettier, or fix unrelated IDE Problems.
-3. If diagnostics exist outside scope, MAY report them — MUST NOT change those files unless the user expands scope.
+- Edit only files required for the stated task.
+- Do not fix unrelated bugs, diagnostics, IDE warnings, or lint issues unless they block the task.
+- If unrelated issues are found, report them separately instead of changing them.
+- Do not perform drive-by refactors, renames, modernization, or style cleanup.
 
-## Diffs
+## Diff hygiene
 
-4. MUST make surgical edits: only lines required for the behavior change (smallest cohesive block, e.g. one method).
-5. MUST NOT reformat untouched methods, reorder usings wholesale, or re-wrap unrelated lines.
-6. MUST NOT insert blank lines between every statement (“double-spaced” code); at most one blank line between logical groups.
-7. MUST NOT add trailing whitespace; MUST match existing indentation, brace style, and line endings (`CRLF`/`LF`) in the file.
-8. MUST keep `///` doc comment lines contiguous (no blank lines inside a summary block).
-9. If a touched file gained accidental whitespace noise, MUST fix it in that file before finishing — MUST NOT expand into other paths.
+- Make surgical edits: the smallest cohesive block required for the behavior change.
+- Preserve nearby style, indentation, brace style, line endings, and formatting.
+- Do not reformat untouched methods, reorder usings wholesale, or re-wrap unrelated lines.
+- Do not insert blank lines between every statement.
+- Keep `///` doc comment blocks contiguous.
+- Do not add trailing whitespace.
+- If accidental whitespace noise is introduced in a touched file, clean only that touched file.
+- Before finishing after code edits, review the actual diff for unrelated changes, formatting noise, accidental file creation/deletion, and public API changes.
+
+## Lint and format commands
+
+- Do not run repo-wide `eslint --fix`, `dotnet format`, Prettier, or similar broad cleanup commands.
+- Use targeted checks only when needed for the scoped task.
+- Do not expand the task because a tool reports unrelated problems.
 
 ## Project files
 
-10. MUST NOT add, remove, or churn `*.csproj` for unrelated services.
-11. MAY edit the **active** project's `.csproj` when wiring that project (packages, in-solution `ProjectReference`).
-12. MAY minimally edit a tightly coupled test/harness `.csproj` only when restore/build for the active project fails.
-13. **ProjectReference boundary:** MAY add `ProjectReference` only to a `.csproj` that belongs to the **active solution** — a project listed in the same `*.sln` you are building (under that solution's folder tree). Example: in `Facts.Workflow.sln`, `Facts.WorkflowServer` MAY reference `Facts.Workflow.Process`; MUST NOT reference `Facts.ContractClient` or any project outside `src/Facts.Workflow/`.
-14. Cross-domain / cross-solution dependencies MUST use `PackageReference` (NuGet), not `ProjectReference` paths outside the active solution root.
-15. MUST prefer `PackageReference` over `ProjectReference` when NuGet satisfies the need.
-16. MUST NOT replace a Facts.Models `PackageReference` with an in-repo `ProjectReference` unless the user explicitly requests it.
+- Do not churn `*.csproj` files for unrelated services.
+- Edit only the active project's `.csproj` when wiring that project.
+- A tightly coupled test or harness `.csproj` may be edited only when required for restore/build/test of the active task.
+- Prefer existing references and existing package patterns before adding anything new.
 
-## Responses after code changes
+## ProjectReference boundary
 
-After editing, MAY briefly note what changed, tests run, and blockers — in plain language. MUST NOT use a fixed pre-edit plan or post-edit template in chat unless the user asks for it.
+- Add `ProjectReference` only inside the active solution.
+- The referenced project must belong to the same solution folder tree being built.
+- Cross-domain or cross-solution dependencies must use NuGet `PackageReference`, not direct project paths.
+- Prefer `PackageReference` when an existing NuGet package satisfies the need.
+- Do not replace a `Facts.Models` package reference with an in-repo project reference unless explicitly requested.
 
-## Scope control
+## Responses after edits
 
-MUST NOT perform drive-by refactors.
+After editing, briefly state:
 
-MUST NOT rename, reorder, reformat, or modernize unrelated code.
+- what changed
+- tests/checks run
+- any blockers or skipped unrelated issues
 
-MUST NOT change public APIs unless required by the task.
-
-MUST NOT fix unrelated bugs unless they block the requested task.
-
-If an unrelated bug is discovered, report it separately instead of fixing it.
-
-## Simplicity challenge
-
-Before creating a new file or abstraction, MUST ask internally:
-
-> Can this be done by changing an existing file or adding a private method?
-
-If yes, use the simpler option.
-
-If no, justify why the new file or abstraction is necessary.
+Do not use a fixed pre-edit or post-edit template unless the user asks for one.

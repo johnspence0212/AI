@@ -1,142 +1,83 @@
 ---
-description: Simplicity, existing-pattern reuse, and anti-overengineering discipline
-alwaysApply: true
+description: Use when implementing code, adding files, creating abstractions, refactoring, or deciding whether a simple/local solution is enough.
+alwaysApply: false
 ---
 
-# Simplicity and existing-pattern discipline
+# Simplicity discipline
 
-## Prime directive
+Prefer the smallest correct change that matches nearby code.
 
-Prefer the smallest correct change that matches the existing codebase.
+The goal is not an ideal design. The goal is the least risky solution that solves the requested task.
 
-The goal is not to produce an idealized design. The goal is to solve the requested task with the least code, least risk, and strongest consistency with nearby patterns.
+## Before changing code
 
-Do not redesign the area unless explicitly asked.
+Silently choose:
 
-## Before editing
+- the nearest existing pattern to reuse
+- the smallest viable implementation path
+- the expected file set
 
-Before making code changes, MUST identify:
+Do not post a plan unless the task is ambiguous or the user asks for one.
 
-1. The nearest existing pattern being reused.
-2. The smallest viable implementation path.
-3. The expected files to change.
+## File and abstraction budget
 
-If the solution requires any of the following, MUST explicitly justify it before proceeding:
+Default expectations:
 
-- A new production file.
-- A new abstraction.
-- A new service/helper/factory/mapper.
-- A new interface.
-- A new dependency injection registration.
-- More than 3 touched files.
-- A changed public API.
-- A new project/package dependency.
-- A new test helper/builder/fixture file.
-
-## File budget
-
-Default budget:
-
-- Bug fix: 1 production file, plus existing test file if needed.
+- Bug fix: 1 production file, plus an existing test file if needed.
 - Small feature: 1-3 files.
-- Backend behavior change: existing service/mapper/processor plus existing or nearest unit test.
-- Vue change: existing component/view/API file unless a nearby pattern clearly uses a separate file.
-- New `src/services/*.ts` only when 2+ components already call similar logic OR the feature folder already has a service file.
+- Backend behavior change: existing service/mapper/processor plus nearest existing test.
+- Vue change: existing component/view/API file unless the feature already uses a separate file pattern.
 
-MUST NOT create additional files merely for organization.
+Do not create a new file, helper, service, mapper, interface, factory, fixture, package, or project reference unless the existing-file/private-method option is not enough.
 
-MUST NOT split simple logic across multiple files to make it look cleaner.
+Reuse must be real, not hypothetical.
 
-MUST NOT create a new class just because a method feels slightly long.
+## Preferred order
 
-## Existing patterns first
-
-MUST search nearby code before creating a new pattern.
-
-Prefer, in order:
+Use this order before inventing a new pattern:
 
 1. Copy the surrounding local pattern.
 2. Extend an existing method/class/component.
 3. Add a small private method.
-4. Use an existing service/mapper/helper already used nearby.
-5. Add an extension method only if extension methods are already used nearby.
-6. Create a new class/file only when the existing codebase pattern requires it.
+4. Reuse an existing nearby service/helper/mapper.
+5. Add a new file/class only when the nearby codebase pattern requires it.
 
-MUST NOT introduce a new architectural style because it is cleaner in isolation.
+Do not introduce a cleaner architecture that is inconsistent with the surrounding area.
 
-MUST NOT normalize, modernize, or refactor surrounding code unless explicitly asked.
+## Avoid
 
-## Anti-abstraction rules
+Avoid:
 
-MUST NOT add:
+- one-call-site helpers
+- one-implementation interfaces
+- factories for simple object creation
+- mappers for one-off local transformations
+- DTOs that duplicate existing contracts
+- wrapper services around simple pure/static logic
+- dependency injection for stateless utility code
+- test infrastructure for tiny localized behavior
+- generalized solutions for a single known use case
 
-- Helper classes for one call site.
-- Interfaces with one implementation (except established BFF orchestration — extend existing services instead of adding new pairs).
-- Factories for simple constructors or object creation.
-- Mappers for one-off local transformations unless the domain already uses mappers there.
-- DTOs/models that duplicate existing contracts.
-- Wrapper services around simple static/pure calls.
-- Dependency injection registrations for stateless utility code unless the surrounding code already does this.
-- Test builders/fixtures for tiny localized behavior.
-- New constants/enums/classes for values that are already represented nearby.
-
-Prefer direct code, private methods, or existing collaborators.
-
-## Code smell rejection
-
-If a proposed solution introduces any of these smells, MUST choose a simpler option:
-
-- New abstraction with one consumer.
-- New file whose only purpose is to hold one tiny method.
-- Passing utility/helper classes as method parameters.
-- Constructor-injecting a helper that has no state, I/O, config, infrastructure dependency, or established domain role.
-- Adding indirection only to make a unit test easier.
-- Rewriting surrounding code to fit the new solution.
-- Changing names/styles that were not part of the task.
-- Adding a dependency to avoid writing a small amount of straightforward code.
-- Creating a generalized solution for a single known use case.
-
-## Static/helper discipline
-
-Static utility logic is not automatically bad.
-
-Bad patterns:
-
-- Injecting static-style helper classes.
-- Passing helper classes as method parameters.
-- Creating wrapper services around simple pure functions.
-- Creating interfaces solely to mock one helper.
-- Creating helpers/services only because logic could theoretically be reused later.
-
-Preferred patterns:
-
-- Inline simple logic.
-- Use a private method on the existing class.
-- Reuse an existing nearby helper/service if one already exists.
-- Use an extension method only when receiver-style extension methods are already common nearby.
-
-New helper classes require either:
-
-1. At least two real call sites, or
-2. A matching existing pattern in the same feature/domain.
-
-Reuse must be real, not hypothetical.
+Prefer direct code, private methods, and existing collaborators.
 
 ## Tests
 
 For behavior changes, prefer focused tests.
 
-But MUST NOT create new test infrastructure just to satisfy a small change.
-
-Prefer, in order:
+Use this order:
 
 1. Update an existing nearby test.
 2. Add a test to an existing nearby test class.
 3. Create a new test class only when no suitable nearby class exists.
-4. Create new test helpers/builders only when multiple tests clearly need them.
+4. Create test helpers/builders only when multiple tests clearly need them.
 
-For tiny mechanical changes, tests may be skipped if the reason is clearly stated.
+Tiny mechanical changes may skip tests if the reason is clear.
 
 ## Completion check
 
-Before finishing, internally confirm the change stayed minimal and matched nearby patterns. MUST NOT post a formatted completion template unless the user asks.
+Before finishing, internally confirm:
+
+- the change stayed minimal
+- the changed files were necessary
+- nearby patterns were followed
+- no unrelated cleanup was included

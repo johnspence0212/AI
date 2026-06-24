@@ -1,86 +1,116 @@
 ---
-description: Vue 2 + TypeScript hard rules for facts-app
+description: Use for Facts Vue 2 + TypeScript work in facts-app: Options API, Vuetify 2, API patterns, component structure, typing, linting, and UI flow.
 globs: src/Facts.App/facts-app/src/**/*.vue,src/Facts.App/facts-app/src/**/*.ts
 alwaysApply: false
 ---
 
-# Vue / TypeScript (facts-app)
+# Vue / TypeScript rules
 
-Vue 2 + TypeScript + Vuetify 2, Options API (`Vue.extend`), not Composition API.
+Scope: `src/Facts.App/facts-app/src/**/*.vue` and `src/Facts.App/facts-app/src/**/*.ts`.
 
-Scope: `src/Facts.App/facts-app/src/**/*.vue` and `**/*.ts`.
+Facts app uses:
 
-## MUST NOT
+- Vue 2
+- TypeScript
+- Vuetify 2
+- Options API with `Vue.extend`
 
-1. Introduce `any` (types, generics, assertions, params, returns). Use explicit types, `unknown`, or narrowed unions.
-2. Use `typeof x === "object"` for shape checks. Use typed contracts, null checks, `value?.id`, etc.
-3. Use `nextTick` / `$nextTick`. Fix with computed, watchers, or lifecycle/data flow.
-4. Use `Vue.set` / `this.$set`. Initialize shape in factories; assign typed properties directly.
-5. Use unexplained string literals for statuses, keys, or branching. Use constants/enums/typed model values (display copy is fine inline).
-6. Use `partial` (TypeScript utility).
-7. Run ESLint across the whole app/repo. Lint only edited paths: `npm run lint -- --no-fix path/to/File.vue`.
+Do not introduce Composition API.
 
-## Debugging
+## TypeScript
 
-8. MAY add targeted `console.log` near state transitions while iterating; MUST remove or reduce before finishing.
-9. MUST NOT add noisy logging to shared logger infrastructure unless requested.
+In new or changed code:
 
-## Review
+- Do not introduce `any`.
+- Use explicit types, `unknown`, narrowed unions, or existing model types.
+- Do not use `typeof value === "object"` as a loose shape check.
+- Prefer typed contracts, null checks, optional chaining, and existing model fields.
+- Do not use `Partial<T>` unless nearby code already uses it for the same pattern.
+- Do not compare Facts entity IDs numerically. New Vue entities use `id === "0"`.
 
-If new or changed code would violate the above, MUST fix the violation in that code — MUST NOT refactor unrelated surrounding code to satisfy these rules.
+## Vue behavior
 
-## Existing UI/API patterns
+- Do not add `nextTick` / `$nextTick`.
+- Fix timing issues with computed properties, watchers, lifecycle flow, or clearer state updates.
+- Do not add `Vue.set` / `this.$set`.
+- Initialize expected object shape in factories, defaults, or model builders, then assign typed properties directly.
 
-Before adding Vue or TypeScript code, MUST inspect nearby components, views, API classes, and model usage.
+## Constants and branching
 
-### Layer map
+- Do not add unexplained string literals for statuses, keys, permissions, or branching.
+- Use existing constants, enums, typed model values, or nearby patterns.
+- Display copy may stay inline when it is simple UI text.
 
-| Layer | Path | Use when nearby code already does |
-|---|---|---|
-| HTTP | `@/api/` | BFF calls (`BaseApi`, `BaseReaderApi`) |
-| List/edit UI | `@/controllers/` | Setup lists, CRUD screens (`BaseController`) |
-| Form orchestration | `@/models/*/Handlers/` | Large forms (Contract save/people/items) |
-| Feature helpers | `@/services/` | Cross-component logic with 2+ real call sites |
-| URLs/utilities | `@/utilities/` | `url.ts`, `EventBus`, `Http` |
+## Linting and debugging
 
-MUST NOT create a new Controller, Handler, or `src/services/` file for logic that belongs in the component or an existing neighbor file. Extend the existing component + controller pair (e.g. `FirstCall.vue` + `FirstCallController.ts`), not a third parallel layer.
+- Do not run ESLint across the whole app or repo.
+- Lint only edited paths, for example:
 
-MUST reuse existing patterns for:
+```bash
+npm run lint -- --no-fix path/to/File.vue
+```
 
-- API calls
-- loading flags
+- Targeted `console.log` statements are allowed while debugging state transitions.
+- Remove or reduce debug logging before finishing.
+- Do not add noisy logging to shared logger infrastructure unless requested.
+
+## Existing patterns first
+
+Before adding Vue or TypeScript code, inspect nearby:
+
+- components
+- views
+- API classes
+- controllers
+- model builders
+- handlers
+- services
 - validation
-- dialog/modal state
-- Vuetify layout
-- table/list rendering
-- permissions checks
-- status constants
-- emitted events
-- route usage
 - store usage
-- error handling
+- route usage
+- permissions checks
 - save/cancel flows
+- dialog/modal state
+- emitted events
 
-MUST NOT introduce:
+Follow the local feature pattern before introducing a new one.
 
-- Composition API
-- new stores
-- new API wrappers
-- new model shapes
-- new component abstractions
-- new validation frameworks
-- new event patterns
+## Layer guidance
 
-unless the surrounding feature already uses that pattern or the task explicitly requires it.
+Use existing layers according to nearby patterns:
+
+- `@/api/` for BFF calls using `BaseApi` / `BaseReaderApi`
+- `@/controllers/` for list/edit and CRUD screen orchestration
+- `@/models/*/Handlers/` for large form orchestration
+- `@/services/` only for real cross-component logic
+- `@/utilities/` for established utility patterns such as URL, EventBus, and Http helpers
+
+Do not create a new Controller, Handler, service, API wrapper, store, validation pattern, event pattern, or model shape unless the surrounding feature already uses that pattern or the task explicitly requires it.
+
+## Component structure
 
 Prefer editing the existing component/view over creating a new component.
 
-Only create a new Vue component when:
+Create a new Vue component only when:
 
-- The same UI is reused in multiple places, or
-- The existing nearby feature already splits components that way, or
-- The component would otherwise become unreasonably large and the split matches nearby patterns.
+- the same UI is reused in multiple places
+- the nearby feature already splits components that way
+- the existing component would become unreasonably large and the split matches nearby patterns
 
 Do not create a component just to hold 10-30 lines of markup.
 
-New `src/services/*.ts` only when 2+ components already call similar logic OR the feature folder already has a service file.
+## Services
+
+Create a new `src/services/*.ts` file only when:
+
+- 2+ components already need the same logic, or
+- the feature folder already has a service pattern, or
+- the task explicitly requires a reusable service
+
+Otherwise prefer the existing component, controller, API class, model handler, or a small local method.
+
+## Review
+
+If new or changed code violates these rules, fix only the touched code.
+
+Do not refactor unrelated surrounding code to satisfy this rule file.

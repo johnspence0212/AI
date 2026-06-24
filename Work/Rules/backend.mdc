@@ -1,60 +1,59 @@
 ---
-description: C# backend execution, Facts.Models, TDD
+description: Use for C# backend work in Facts: server patterns, Facts.Models, async style, BFF/domain boundaries, DI, helpers, and backend tests.
 globs: src/**/*.cs
 alwaysApply: false
 ---
 
-# Backend (C#)
+# Backend C# rules
 
-## Missing types
+## Missing shared types
 
-1. MUST assume NuGet/shared model types are valid when not present in the workspace.
-2. If a required type is missing, MUST ask once: external package vs in-repo — then proceed; MUST NOT re-search repeatedly after confirmation.
-
-## Changes
-
-3. MUST fix the requested file/service first; MUST keep diffs minimal and root-cause oriented.
-4. MUST preserve public APIs unless the user asks to change them.
+- Assume NuGet/shared model types are valid when not present in the workspace.
+- If a required type is missing, ask once whether it comes from an external package or in-repo source, then proceed.
+- Do not repeatedly search for confirmed external/shared types.
 
 ## Facts.Models
 
-5. MUST NOT edit `src/Facts.Models/` unless explicitly scoped.
-6. For newer types, MUST bump `PackageReference` on the active consuming project — MUST NOT add in-repo `ProjectReference` to Facts.Models or duplicate entities locally.
+- Treat `Facts.Models` types as shared package types.
+- For newer model/entity types, update the active consuming project's `PackageReference`.
+- Do not add an in-repo `ProjectReference` to `Facts.Models`.
+- Do not duplicate shared model/entity types locally.
 
 ## Project references
 
-7. MUST NOT add `ProjectReference` to a project outside the **active solution** (see `discipline.mdc` ProjectReference boundary). Cross-solution deps use NuGet `PackageReference` only.
+- Cross-domain or cross-solution dependencies must use NuGet `PackageReference`.
+- Do not add `ProjectReference` outside the active solution.
+- See `discipline.mdc` for detailed project-file boundaries.
 
-## Async
+## Async and style
 
-8. MUST NOT add `.ConfigureAwait(false)` in ASP.NET Core / Facts server code (use plain `await`).
-9. MUST NOT rename methods to add `Async` suffix unless matching surrounding code.
+- Do not add `.ConfigureAwait(false)` in ASP.NET Core / Facts server code.
+- Use plain `await`.
+- Do not rename methods to add an `Async` suffix unless surrounding code uses that pattern.
+- In interpolated strings, use `{value}` directly. Do not add `.ToString()` just for interpolation.
 
-## Strings
+## Domain patterns
 
-10. In `$"..."`, MUST use `{intValue}` / `{longValue}` directly — MUST NOT add `.ToString()` only for interpolation.
+When editing WriteServer, ReadServer, Processor, or domain service code:
 
-## Domain patterns (when editing WriteServer/Processor)
+- Entities inherit `Entity` from `Facts.Models`.
+- WriteServer mappers usually extend `DefaultEntityMapper<TEntity, TModel>`.
+- Extend existing mapper files for small field changes.
+- Do not create a new mapper file for one localized mapping change.
+- Domain logic belongs in domain services/processors, not BFF.
+- REST server setup should match the nearby `Startup.cs` pattern, usually `AddFactsPostgresRestMicroService()` or `AddFactsMicroService()`.
+- DB namespace is `Namespaces.FACTS`.
 
-11. Entities inherit `Entity` (Id, Version, dates) from Facts.Models.
-12. WriteServer mappers: `*Mapper : DefaultEntityMapper<TEntity, TModel>` — extend the existing mapper; MUST NOT create a new mapper file for one field.
-13. Domain logic belongs in domain services/processors, not BFF.
-14. REST setup: `AddFactsPostgresRestMicroService()` / `AddFactsMicroService()` in `Startup.cs` when wiring new servers (match surrounding `Startup.cs`).
-15. DB namespace: `Namespaces.FACTS`.
+## BFF and ExternalApi
 
-## BFF / ExternalApi
+- BFF should orchestrate clients and UI-facing API behavior.
+- Domain business logic should stay in domain WriteServer/Processor/services.
+- Prefer extending existing orchestration services, such as `PathwaysReadService`, when that pattern already exists.
+- A thin controller-to-client call may stay in the controller if nearby code does the same.
+- Do not add a new BFF `I*Service` plus implementation for thin glue.
+- Established BFF service/interface pairs are for real orchestration, not simple pass-throughs.
 
-16. MUST NOT add a new BFF `I*Service` + implementation for logic that fits an existing service or belongs in a domain WriteServer.
-17. Prefer extending existing orchestration services (e.g. `PathwaysReadService` in `Facts.ExternalApi/Services/`); thin controller → client call MAY stay in the controller.
-18. Established BFF service+interface pairs are for client orchestration — do not add new pairs for thin glue.
-
-## Helpers, statics, and dependency injection
-
-MUST NOT create injectable helper/service/wrapper classes for stateless utility logic unless the surrounding code already uses that exact pattern.
-
-MUST NOT pass helper, utility, or static-wrapper classes as method parameters.
-
-MUST NOT add an interface solely to mock one implementation.
+## Helpers and dependency injection
 
 Constructor injection is for real collaborators:
 
@@ -69,51 +68,43 @@ Constructor injection is for real collaborators:
 - tenant/user context
 - established domain services
 
-For local pure logic, prefer in order:
+For local pure logic, prefer:
 
 1. Inline code when simple.
-2. Private method on the existing class.
-3. Existing mapper/service/helper already used nearby.
-4. Extension method only when the receiver-style pattern already exists nearby.
-5. New helper class only when there are multiple real call sites or the local domain already uses that pattern.
+2. A private method on the existing class.
+3. An existing nearby mapper/service/helper.
+4. An extension method only when receiver-style extensions are common nearby.
+5. A new helper only when there are multiple real call sites or a matching local pattern.
 
-Static extension classes are allowed only for idiomatic extension methods called as:
+Do not create injectable helper/service/wrapper classes for stateless utility logic unless the surrounding code already uses that exact pattern.
+
+Do not add an interface solely to mock one implementation.
+
+Do not wrap a simple static or pure operation in a service just to make it injectable.
+
+Reuse must be real, not hypothetical.
+
+## Extension methods
+
+Extension methods are allowed when they are idiomatic and called as:
 
 ```csharp
 receiver.Method(...)
 ```
 
-MUST NOT add static methods on helper classes (call as `Helper.Method(receiver, …)`). Prefer instance or extension methods: put `this` on the receiver parameter and call `receiver.Method(…)`.
+Prefer extension methods over static helper calls only when the receiver-style pattern already exists nearby.
 
-MUST NOT create a static class and then pass it around like a dependency.
+Do not create static helper classes called like:
 
-MUST NOT wrap a static/pure operation in a service just to make it injectable.
+```csharp
+Helper.Method(receiver, ...)
+```
 
-MUST NOT create a service/helper solely because the code could theoretically be reused later.
+unless that exact style already exists in the local area.
 
-Reuse must be real, not hypothetical.
+## Backend tests
 
-## Test discipline
-
-For meaningful behavior changes in services, mappers, processors, clients, and domain logic, MUST prefer TDD:
-
-1. Failing test.
-2. Minimal fix.
-3. Relevant tests.
-
-MUST NOT create new test infrastructure, wrappers, builders, fixtures, or helper files for a small/local change unless an existing nearby test pattern requires it.
-
-For tiny mechanical fixes, MAY update existing tests or skip new tests with a clear reason.
-
-Prefer modifying existing test classes over creating new test files.
-
-Only create a new test file when:
-
-- There is no nearby test class that fits.
-- The production behavior is meaningfully new.
-- The new test file matches naming/location patterns already used in the project.
-
-Do not test controllers in BFF/microservice projects unless explicitly asked.
+For meaningful backend behavior changes, prefer a focused test in the nearest existing test class.
 
 Prefer testing:
 
@@ -122,3 +113,9 @@ Prefer testing:
 - mappers
 - domain logic
 - clients when behavior is non-trivial
+
+Avoid controller tests unless explicitly requested or already established nearby.
+
+For tiny mechanical changes, tests may be skipped if the reason is clear.
+
+See `tests.mdc` for detailed unit test conventions.

@@ -1,0 +1,41 @@
+---
+
+description: Use to review an AI-generated diff for scope creep, unnecessary abstractions, risky changes, missing tests, and mismatch with the requested task.
+alwaysApply: false
+------------------
+
+# AI diff review skill
+
+Goal: review the actual diff against the original task.
+
+Do not modify files during review.
+
+## Review checklist
+
+Check for:
+
+* unrelated files changed
+* formatting-only noise
+* renamed/reordered code not required by the task
+* new abstractions with only one consumer
+* new files that could have been private methods
+* public API changes
+* new dependencies or project references
+* changes outside the active solution/domain
+* Facts.Models edits
+* missing or excessive tests
+* controller tests added without being requested
+* Vue Composition API, `any`, `nextTick`, `Vue.set`, or broad linting
+* backend `.ConfigureAwait(false)` added
+* behavior that does not match nearby patterns
+
+## Output
+
+Report:
+
+1. Safe changes
+2. Risky changes
+3. Unnecessary changes
+4. Missing tests or verification
+5. Recommended cleanup before PR
+6. Final verdict: approve, revise, or revert parts
