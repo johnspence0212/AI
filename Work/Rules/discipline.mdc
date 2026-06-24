@@ -1,0 +1,57 @@
+---
+description: Scope, diffs, lint/format, and csproj discipline
+alwaysApply: true
+---
+
+# Editing discipline
+
+## Scope
+
+1. MUST edit only files the user scoped or files you changed for the stated task.
+2. MUST NOT run repo-wide `eslint --fix`, `dotnet format`, Prettier, or fix unrelated IDE Problems.
+3. If diagnostics exist outside scope, MAY report them — MUST NOT change those files unless the user expands scope.
+
+## Diffs
+
+4. MUST make surgical edits: only lines required for the behavior change (smallest cohesive block, e.g. one method).
+5. MUST NOT reformat untouched methods, reorder usings wholesale, or re-wrap unrelated lines.
+6. MUST NOT insert blank lines between every statement (“double-spaced” code); at most one blank line between logical groups.
+7. MUST NOT add trailing whitespace; MUST match existing indentation, brace style, and line endings (`CRLF`/`LF`) in the file.
+8. MUST keep `///` doc comment lines contiguous (no blank lines inside a summary block).
+9. If a touched file gained accidental whitespace noise, MUST fix it in that file before finishing — MUST NOT expand into other paths.
+
+## Project files
+
+10. MUST NOT add, remove, or churn `*.csproj` for unrelated services.
+11. MAY edit the **active** project's `.csproj` when wiring that project (packages, in-solution `ProjectReference`).
+12. MAY minimally edit a tightly coupled test/harness `.csproj` only when restore/build for the active project fails.
+13. **ProjectReference boundary:** MAY add `ProjectReference` only to a `.csproj` that belongs to the **active solution** — a project listed in the same `*.sln` you are building (under that solution's folder tree). Example: in `Facts.Workflow.sln`, `Facts.WorkflowServer` MAY reference `Facts.Workflow.Process`; MUST NOT reference `Facts.ContractClient` or any project outside `src/Facts.Workflow/`.
+14. Cross-domain / cross-solution dependencies MUST use `PackageReference` (NuGet), not `ProjectReference` paths outside the active solution root.
+15. MUST prefer `PackageReference` over `ProjectReference` when NuGet satisfies the need.
+16. MUST NOT replace a Facts.Models `PackageReference` with an in-repo `ProjectReference` unless the user explicitly requests it.
+
+## Responses after code changes
+
+After editing, MAY briefly note what changed, tests run, and blockers — in plain language. MUST NOT use a fixed pre-edit plan or post-edit template in chat unless the user asks for it.
+
+## Scope control
+
+MUST NOT perform drive-by refactors.
+
+MUST NOT rename, reorder, reformat, or modernize unrelated code.
+
+MUST NOT change public APIs unless required by the task.
+
+MUST NOT fix unrelated bugs unless they block the requested task.
+
+If an unrelated bug is discovered, report it separately instead of fixing it.
+
+## Simplicity challenge
+
+Before creating a new file or abstraction, MUST ask internally:
+
+> Can this be done by changing an existing file or adding a private method?
+
+If yes, use the simpler option.
+
+If no, justify why the new file or abstraction is necessary.

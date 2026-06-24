@@ -1,0 +1,124 @@
+---
+description: C# backend execution, Facts.Models, TDD
+globs: src/**/*.cs
+alwaysApply: false
+---
+
+# Backend (C#)
+
+## Missing types
+
+1. MUST assume NuGet/shared model types are valid when not present in the workspace.
+2. If a required type is missing, MUST ask once: external package vs in-repo — then proceed; MUST NOT re-search repeatedly after confirmation.
+
+## Changes
+
+3. MUST fix the requested file/service first; MUST keep diffs minimal and root-cause oriented.
+4. MUST preserve public APIs unless the user asks to change them.
+
+## Facts.Models
+
+5. MUST NOT edit `src/Facts.Models/` unless explicitly scoped.
+6. For newer types, MUST bump `PackageReference` on the active consuming project — MUST NOT add in-repo `ProjectReference` to Facts.Models or duplicate entities locally.
+
+## Project references
+
+7. MUST NOT add `ProjectReference` to a project outside the **active solution** (see `discipline.mdc` ProjectReference boundary). Cross-solution deps use NuGet `PackageReference` only.
+
+## Async
+
+8. MUST NOT add `.ConfigureAwait(false)` in ASP.NET Core / Facts server code (use plain `await`).
+9. MUST NOT rename methods to add `Async` suffix unless matching surrounding code.
+
+## Strings
+
+10. In `$"..."`, MUST use `{intValue}` / `{longValue}` directly — MUST NOT add `.ToString()` only for interpolation.
+
+## Domain patterns (when editing WriteServer/Processor)
+
+11. Entities inherit `Entity` (Id, Version, dates) from Facts.Models.
+12. WriteServer mappers: `*Mapper : DefaultEntityMapper<TEntity, TModel>` — extend the existing mapper; MUST NOT create a new mapper file for one field.
+13. Domain logic belongs in domain services/processors, not BFF.
+14. REST setup: `AddFactsPostgresRestMicroService()` / `AddFactsMicroService()` in `Startup.cs` when wiring new servers (match surrounding `Startup.cs`).
+15. DB namespace: `Namespaces.FACTS`.
+
+## BFF / ExternalApi
+
+16. MUST NOT add a new BFF `I*Service` + implementation for logic that fits an existing service or belongs in a domain WriteServer.
+17. Prefer extending existing orchestration services (e.g. `PathwaysReadService` in `Facts.ExternalApi/Services/`); thin controller → client call MAY stay in the controller.
+18. Established BFF service+interface pairs are for client orchestration — do not add new pairs for thin glue.
+
+## Helpers, statics, and dependency injection
+
+MUST NOT create injectable helper/service/wrapper classes for stateless utility logic unless the surrounding code already uses that exact pattern.
+
+MUST NOT pass helper, utility, or static-wrapper classes as method parameters.
+
+MUST NOT add an interface solely to mock one implementation.
+
+Constructor injection is for real collaborators:
+
+- I/O
+- clients
+- repositories
+- config/options
+- clocks
+- queues
+- mediators
+- publishers
+- tenant/user context
+- established domain services
+
+For local pure logic, prefer in order:
+
+1. Inline code when simple.
+2. Private method on the existing class.
+3. Existing mapper/service/helper already used nearby.
+4. Extension method only when the receiver-style pattern already exists nearby.
+5. New helper class only when there are multiple real call sites or the local domain already uses that pattern.
+
+Static extension classes are allowed only for idiomatic extension methods called as:
+
+```csharp
+receiver.Method(...)
+```
+
+MUST NOT add static methods on helper classes (call as `Helper.Method(receiver, …)`). Prefer instance or extension methods: put `this` on the receiver parameter and call `receiver.Method(…)`.
+
+MUST NOT create a static class and then pass it around like a dependency.
+
+MUST NOT wrap a static/pure operation in a service just to make it injectable.
+
+MUST NOT create a service/helper solely because the code could theoretically be reused later.
+
+Reuse must be real, not hypothetical.
+
+## Test discipline
+
+For meaningful behavior changes in services, mappers, processors, clients, and domain logic, MUST prefer TDD:
+
+1. Failing test.
+2. Minimal fix.
+3. Relevant tests.
+
+MUST NOT create new test infrastructure, wrappers, builders, fixtures, or helper files for a small/local change unless an existing nearby test pattern requires it.
+
+For tiny mechanical fixes, MAY update existing tests or skip new tests with a clear reason.
+
+Prefer modifying existing test classes over creating new test files.
+
+Only create a new test file when:
+
+- There is no nearby test class that fits.
+- The production behavior is meaningfully new.
+- The new test file matches naming/location patterns already used in the project.
+
+Do not test controllers in BFF/microservice projects unless explicitly asked.
+
+Prefer testing:
+
+- services
+- processors
+- mappers
+- domain logic
+- clients when behavior is non-trivial

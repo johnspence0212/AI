@@ -1,0 +1,56 @@
+---
+description: Facts monorepo architecture map
+alwaysApply: true
+---
+
+# Facts codebase essentials
+
+- Multi-tenant funeral/cemetery microservices.
+- Each domain has its own `*.sln` under `src/Facts.<Domain>/`.
+- ReadServer reads; WriteServer writes.
+- BFF is `src/Facts.BFF/`.
+- Vue app is `src/Facts.App/facts-app/`.
+- Entity models come from Facts.Models NuGet on most branches.
+- Do not edit `src/Facts.Models/` unless explicitly scoped.
+- ProjectReference only within the active solution.
+- Cross-domain dependencies use NuGet PackageReference.
+- Tenant header is `X-Tenant-Id`; server code should use `ITenantIdProvider`.
+
+# Microservice layout
+
+| Piece | Pattern |
+|---|---|
+| HTTP API | `*ReadServer` / `*WriteServer` |
+| Background | `*Processor` or `Facts.Workflow.Process` |
+| UI API | `Facts.BFF` |
+| Cross-service HTTP | `Facts.*Client` |
+
+# Default discipline
+
+- Prefer scoped changes.
+- Prefer existing domain patterns.
+- Do not create cross-domain dependencies.
+- Do not edit generated/model package code unless explicitly asked.
+- Do not add project references outside the active solution.
+
+# Agent execution
+
+- MUST NOT run `Facts.SeedServer` (`dotnet run`, launch profile, or equivalent) unless the user explicitly asks.
+- `dotnet build` for `Facts.SeedServer` is fine when verifying compile fixes; do not start the server to test migrations or seeding unless requested.
+
+# Entity IDs
+
+Facts uses snowflake IDs, not auto-increment integers or GUIDs.
+
+| Layer | Type | Unpersisted / unset |
+|---|---|---|
+| C# (`IEntity.Id`) | `long` | `0` (default) |
+| Vue (`Entity.id`) | `string` | `"0"` |
+
+**Do not use negative ID checks.** Snowflake IDs are always positive when assigned; `id < 0` is never meaningful. Do not add `id < 0`, `id <= 0`, or `ThrowIfNegative` guards when validating entity IDs.
+
+- **C#:** To reject missing IDs, check unset/default: `id == 0` (or `id <= 0` only when `0` means unset in that context). Do not check for negatives.
+- **Vue/TS:** To detect a new entity, use `id === "0"`. Do not compare IDs numerically (`id < 0`, `Number(id) < 0`, etc.).
+- **New rows in role/child collections:** `id: "0"` with `commonEntityFields` (see `ContractSaveModelBuilder.gatherRoles`).
+
+When reading existing code, legacy `id <= 0` guards may remain in shared infrastructure (e.g. `RestService`); do not copy that pattern into new Facts-domain code without a concrete unset-zero requirement.

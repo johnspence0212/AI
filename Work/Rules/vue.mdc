@@ -1,0 +1,86 @@
+---
+description: Vue 2 + TypeScript hard rules for facts-app
+globs: src/Facts.App/facts-app/src/**/*.vue,src/Facts.App/facts-app/src/**/*.ts
+alwaysApply: false
+---
+
+# Vue / TypeScript (facts-app)
+
+Vue 2 + TypeScript + Vuetify 2, Options API (`Vue.extend`), not Composition API.
+
+Scope: `src/Facts.App/facts-app/src/**/*.vue` and `**/*.ts`.
+
+## MUST NOT
+
+1. Introduce `any` (types, generics, assertions, params, returns). Use explicit types, `unknown`, or narrowed unions.
+2. Use `typeof x === "object"` for shape checks. Use typed contracts, null checks, `value?.id`, etc.
+3. Use `nextTick` / `$nextTick`. Fix with computed, watchers, or lifecycle/data flow.
+4. Use `Vue.set` / `this.$set`. Initialize shape in factories; assign typed properties directly.
+5. Use unexplained string literals for statuses, keys, or branching. Use constants/enums/typed model values (display copy is fine inline).
+6. Use `partial` (TypeScript utility).
+7. Run ESLint across the whole app/repo. Lint only edited paths: `npm run lint -- --no-fix path/to/File.vue`.
+
+## Debugging
+
+8. MAY add targeted `console.log` near state transitions while iterating; MUST remove or reduce before finishing.
+9. MUST NOT add noisy logging to shared logger infrastructure unless requested.
+
+## Review
+
+If new or changed code would violate the above, MUST fix the violation in that code — MUST NOT refactor unrelated surrounding code to satisfy these rules.
+
+## Existing UI/API patterns
+
+Before adding Vue or TypeScript code, MUST inspect nearby components, views, API classes, and model usage.
+
+### Layer map
+
+| Layer | Path | Use when nearby code already does |
+|---|---|---|
+| HTTP | `@/api/` | BFF calls (`BaseApi`, `BaseReaderApi`) |
+| List/edit UI | `@/controllers/` | Setup lists, CRUD screens (`BaseController`) |
+| Form orchestration | `@/models/*/Handlers/` | Large forms (Contract save/people/items) |
+| Feature helpers | `@/services/` | Cross-component logic with 2+ real call sites |
+| URLs/utilities | `@/utilities/` | `url.ts`, `EventBus`, `Http` |
+
+MUST NOT create a new Controller, Handler, or `src/services/` file for logic that belongs in the component or an existing neighbor file. Extend the existing component + controller pair (e.g. `FirstCall.vue` + `FirstCallController.ts`), not a third parallel layer.
+
+MUST reuse existing patterns for:
+
+- API calls
+- loading flags
+- validation
+- dialog/modal state
+- Vuetify layout
+- table/list rendering
+- permissions checks
+- status constants
+- emitted events
+- route usage
+- store usage
+- error handling
+- save/cancel flows
+
+MUST NOT introduce:
+
+- Composition API
+- new stores
+- new API wrappers
+- new model shapes
+- new component abstractions
+- new validation frameworks
+- new event patterns
+
+unless the surrounding feature already uses that pattern or the task explicitly requires it.
+
+Prefer editing the existing component/view over creating a new component.
+
+Only create a new Vue component when:
+
+- The same UI is reused in multiple places, or
+- The existing nearby feature already splits components that way, or
+- The component would otherwise become unreasonably large and the split matches nearby patterns.
+
+Do not create a component just to hold 10-30 lines of markup.
+
+New `src/services/*.ts` only when 2+ components already call similar logic OR the feature folder already has a service file.
