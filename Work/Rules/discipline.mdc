@@ -21,7 +21,6 @@ alwaysApply: false
 - Keep `///` doc comment blocks contiguous.
 - Do not add trailing whitespace.
 - If accidental whitespace noise is introduced in a touched file, clean only that touched file.
-- Before finishing after code edits, review the actual diff for unrelated changes, formatting noise, accidental file creation/deletion, and public API changes.
 
 ## Lint and format commands
 
